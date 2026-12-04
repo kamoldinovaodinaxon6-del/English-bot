@@ -459,19 +459,3 @@ if __name__ == "__main__":
             bot.polling(none_stop=True, timeout=60)
         except Exception:
             time.sleep(3)
-```
-
-Ovozli talaffuz (`gTTS`) ishlashi uchun `requirements.txt` fayliga ham bitta yangi kutubxona qo'shishimiz kerak:
-
-```text:Yangilangan Kutubxonalar:requirements.txt
-pyTelegramBotAPI
-requests
-flask
-gTTS
-```
-
-### Ishga tushirish uchun 2 ta oddiy qadam:
-1. **GitHub'da `requirements.txt` ni yangilang:** 👉 https://github.com/kamoldinovaodinaxon6-del/English-bot/edit/main/requirements.txt — ichiga oxirgi qatorga **`gTTS`** so'zini qo'shib **Commit** qiling.
-2. **GitHub'da `bot.py` ni yangilang:** 👉 https://github.com/kamoldinovaodinaxon6-del/English-bot/edit/main/bot.py — ichidagi eski kodni o'chirib, yuqoridagi **Super AI Ingliz Tili Boti** kodini joylashtiring (boshida ```` ```python ```` belgisi qolib ketmasin!) va **Commit** qiling.
-
-Render avtomatik yangilangach, botingizda `/start` bosing — **🎯 Quiz Test**, **🏆 Top 10 Reyting**, **🗣 AI Suhbatdosh**, **📄 IELTS Writing**, **🔊 Ovozli talaffuz**, **🤝 Referal** va Admin Panelingizda **🔗 Majburiy obuna** tugmalari ishga tushadi! 🚀
