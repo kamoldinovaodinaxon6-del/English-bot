@@ -1,4 +1,3 @@
-
 import telebot
 from telebot import types
 import requests
@@ -6,8 +5,6 @@ import time
 import random
 import os
 import json
-import io
-from gtts import gTTS
 from threading import Thread
 from flask import Flask
 
@@ -47,7 +44,6 @@ BOT_USERNAME = bot.get_me().username
 
 user_states = {}
 user_quiz = {}
-tts_cache = {}
 users_db = {}
 config_db = {"req_channel": ""}
 
@@ -179,16 +175,6 @@ def ask_ai(sys_msg, text):
             continue
     return "AI band, 5 soniyadan keyin qayta yozing."
 
-def send_voice_tts(cid, eng_text):
-    try:
-        tts = gTTS(text=eng_text[:400], lang='en')
-        fp = io.BytesIO()
-        tts.write_to_fp(fp)
-        fp.seek(0)
-        bot.send_voice(cid, fp, caption="🔊 Inglizcha talaffuzi")
-    except Exception:
-        bot.send_message(cid, "⚠️ Ovoz yaratishda xatolik yuz berdi.")
-
 def send_quiz(cid):
     q = random.choice(QUIZZES)
     user_quiz[cid] = q["ans"]
@@ -256,15 +242,6 @@ def callbacks(call):
         else:
             bot.edit_message_text(f"{call.message.text}\n\n❌ **Noto'g'ri!** Keyingi safar albatta topasiz.", cid, call.message.message_id, parse_mode="Markdown")
         send_quiz(cid)
-
-    elif data.startswith("tts_"):
-        tid = data.split("_")[1]
-        eng_txt = tts_cache.get(tid)
-        if eng_txt:
-            bot.answer_callback_query(call.id, "🔊 Ovoz tayyorlanmoqda...")
-            send_voice_tts(cid, eng_txt)
-        else:
-            bot.answer_callback_query(call.id, "Matn topilmadi.")
 
 @bot.message_handler(content_types=['voice'])
 def voice_cmd(msg):
@@ -403,11 +380,7 @@ def text_cmd(msg):
         return
     elif t == "📚 Kun so'zi":
         w, m, ex = random.choice(VOCAB)
-        tid = str(random.randint(10000, 99999))
-        tts_cache[tid] = f"{w}. {ex}"
-        mk = types.InlineKeyboardMarkup()
-        mk.add(types.InlineKeyboardButton("🔊 Talaffuzini eshitish", callback_data=f"tts_{tid}"))
-        bot.send_message(cid, f"📚 **So'z:** {w}\n🇺🇿 **Ma'nosi:** {m}\n💡 **Misol:** {ex}", reply_markup=mk, parse_mode="Markdown")
+        bot.send_message(cid, f"📚 **So'z:** {w}\n🇺🇿 **Ma'nosi:** {m}\n💡 **Misol:** {ex}", parse_mode="Markdown")
         return
     elif t == "💡 Grammatika":
         bot.send_message(cid, random.choice(RULES))
@@ -443,11 +416,7 @@ def text_cmd(msg):
         p = "You are a helpful English teacher. Answer in Uzbek."
 
     ans = ask_ai(p, t)
-    tid = str(random.randint(10000, 99999))
-    tts_cache[tid] = ans if st == "chat" else t
-    mk = types.InlineKeyboardMarkup()
-    mk.add(types.InlineKeyboardButton("🔊 Ovozli eshitish", callback_data=f"tts_{tid}"))
-    bot.edit_message_text(ans, cid, wait.message_id, reply_markup=mk)
+    bot.edit_message_text(ans, cid, wait.message_id)
 
 if __name__ == "__main__":
     try:
