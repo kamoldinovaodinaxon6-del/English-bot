@@ -1,4 +1,4 @@
-```python
+
 import telebot
 from telebot import types
 import requests
@@ -295,4 +295,3 @@ if __name__ == "__main__":
             bot.polling(none_stop=True, timeout=60)
         except Exception:
             time.sleep(3)
-```
