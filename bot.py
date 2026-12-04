@@ -11,7 +11,7 @@ app = Flask(__name__)
 
 @app.route('/')
 def home():
-    return "Bot 24/7 faol ishlamoqda!"
+    return "Bot ishlamoqda!"
 
 @app.route('/ping')
 def ping():
@@ -22,49 +22,167 @@ def run_web():
     app.run(host='0.0.0.0', port=port, use_reloader=False)
 
 def self_ping():
-    render_url = os.environ.get("RENDER_EXTERNAL_URL")
+    url = os.environ.get("RENDER_EXTERNAL_URL")
     while True:
         time.sleep(600)
-        if render_url:
+        if url:
             try:
-                requests.get(f"{render_url}/ping", timeout=10)
+                requests.get(f"{url}/ping", timeout=10)
             except Exception:
                 pass
 
-def keep_alive():
-    Thread(target=run_web, daemon=True).start()
-    Thread(target=self_ping, daemon=True).start()
+Thread(target=run_web, daemon=True).start()
+Thread(target=self_ping, daemon=True).start()
 
-TELEGRAM_BOT_TOKEN = "8857187455:AAFAxMk9Sp7E5FeAnJOCEm7WaGzeRlNFkeg"
-GROQ_API_KEY = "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"
+TOKEN = "8857187455:AAFAxMk9Sp7E5FeAnJOCEm7WaGzeRlNFkeg"
+GROQ_KEY = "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"
 
-bot = telebot.TeleBot(TELEGRAM_BOT_TOKEN, threaded=True, num_threads=4)
-
-user_stats = {}
+bot = telebot.TeleBot(TOKEN, threaded=True, num_threads=4)
 user_states = {}
+user_stats = {}
 
-VOCABULARY_LIST = [
-    {"word": "Resilient", "pos": "adjective", "meaning": "Matonatli, qiyinchiliklarga yengilmaydigan", "example": "She is a resilient person who never gives up."},
-    {"word": "Meticulous", "pos": "adjective", "meaning": "Har bir detalga e'tibor beradigan, o'ta mas'uliyatli", "example": "He is meticulous about his research work."},
-    {"word": "Ubiquitous", "pos": "adjective", "meaning": "Hamma joyda uchraydigan, keng tarqalgan", "example": "Smartphones have become ubiquitous in daily life."},
-    {"word": "Elaborate", "pos": "verb / adjective", "meaning": "Batafsil tushuntirmoq, mukammal ishlangan", "example": "Could you please elaborate on your plan?"},
-    {"word": "Ameliorate", "pos": "verb", "meaning": "Yaxshilamoq, holatni ijobiy tomonga o'zgartirmoq", "example": "Steps were taken to ameliorate the living conditions."}
+VOCAB = [
+    ("Resilient", "Matonatli", "She is a resilient person."),
+    ("Meticulous", "O'ta mas'uliyatli", "He is meticulous about work."),
+    ("Ubiquitous", "Hamma joyda uchraydigan", "Phones are ubiquitous today."),
+    ("Elaborate", "Batafsil tushuntirmoq", "Please elaborate on your plan."),
+    ("Ameliorate", "Yaxshilamoq", "Steps to ameliorate conditions.")
 ]
 
-GRAMMAR_RULES = [
-    "📌 **Used to vs. Be used to:**\n• *I used to swim* — Men ilgari suzardim (hozir suzmayman).\n• *I am used to swimming* — Men suzishga ko'nikib qolganman (odatimga aylangan).",
-    "📌 **Present Perfect (Have/Has + V3):**\nO'tmishda sodir bo'lgan, lekin natijasi Hozirgi zamonda muhim bo'lgan harakatlar uchun ishlatiladi.\n*Misol:* I have lost my key (Kalitimni yo'qotib qo'ydim, hozir ham yonimda yo'q).",
-    "📌 **First Conditional (Real Future):**\n*Formula:* If + Present Simple, Will + Verb.\n*Misol:* If it rains, I will stay at home (Agar yomg'ir yog'sa, uyda qolaman)."
+RULES = [
+    "Used to vs Be used to:\nI used to swim - Ilgari suzardim.\nI am used to swimming - Suzishga ko'nikkanman.",
+    "Present Perfect (Have/Has + V3):\nNatijasi hozir muhim bo'lgan o'tgan ish.\nMisol: I have lost my key.",
+    "First Conditional:\nIf + Present Simple, Will + Verb.\nMisol: If it rains, I will stay home."
 ]
 
-def init_user(user_id):
-    if user_id not in user_stats:
-        user_stats[user_id] = {"texts_analyzed": 0, "voices_analyzed": 0, "words_learned": 0}
-    if user_id not in user_states:
-        user_states[user_id] = "general"
+def get_menu():
+    m = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=2)
+    m.add("🌐 Tarjima qilish", "📝 Matn tekshirish")
+    m.add("❓ Savol-Javob", "🎙 Speaking tahlili")
+    m.add("📚 Kun so'zi", "💡 Grammatika")
+    m.add("📊 Statistika", "ℹ️ Yordam")
+    return m
 
-def main_menu():
-    markup = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=2)
-    markup.add(
-        types.KeyboardButton("🌐 Tarjima qilish"),
-        types.KeyboardButton("📝 Matn xatosini tekshirish
+def ask_ai(sys_msg, text):
+    url = "https://api.groq.com/openai/v1/chat/completions"
+    headers = {"Authorization": f"Bearer {GROQ_KEY}"}
+    for model in ["llama-3.3-70b-versatile", "openai/gpt-oss-120b"]:
+        data = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": sys_msg},
+                {"role": "user", "content": text}
+            ],
+            "temperature": 0.3
+        }
+        try:
+            r = requests.post(url, json=data, headers=headers, timeout=15)
+            if r.status_code == 200:
+                return r.json()['choices'][0]['message']['content']
+        except Exception:
+            continue
+    return "AI band, 5 soniyadan keyin qayta yozing."
+
+@bot.message_handler(commands=['start'])
+def start_cmd(msg):
+    cid = msg.chat.id
+    user_states[cid] = "general"
+    user_stats.setdefault(cid, {"txt": 0, "voc": 0, "wrd": 0})
+    txt = (
+        "Salom! Men Ingliz tili AI ustozingizman!\n\n"
+        "Menyudan kerakli bo'limni tanlang:"
+    )
+    bot.send_message(cid, txt, reply_markup=get_menu())
+
+@bot.message_handler(content_types=['voice'])
+def voice_cmd(msg):
+    cid = msg.chat.id
+    user_stats.setdefault(cid, {"txt": 0, "voc": 0, "wrd": 0})
+    user_stats[cid]["voc"] += 1
+    wait = bot.reply_to(msg, "Ovoz tahlil qilinmoqda...")
+    try:
+        f_info = bot.get_file(msg.voice.file_id)
+        f_url = f"https://api.telegram.org/file/bot{TOKEN}/{f_info.file_path}"
+        audio = requests.get(f_url, timeout=15).content
+        files = {
+            'file': ('s.ogg', audio, 'audio/ogg'),
+            'model': (None, 'whisper-large-v3-turbo')
+        }
+        headers = {"Authorization": f"Bearer {GROQ_KEY}"}
+        r = requests.post(
+            "https://api.groq.com/openai/v1/audio/transcriptions",
+            headers=headers, files=files, timeout=20
+        )
+        if r.status_code == 200:
+            said = r.json().get('text', '')
+            sys_p = "Analyze this English spoken sentence and give feedback in Uzbek."
+            ans = ask_ai(sys_p, said)
+            bot.edit_message_text(f"Siz aytdingiz: {said}\n\n{ans}", cid, wait.message_id)
+        else:
+            bot.edit_message_text("Ovozni tushunib bo'lmadi.", cid, wait.message_id)
+    except Exception:
+        bot.edit_message_text("Xatolik yuz berdi.", cid, wait.message_id)
+
+@bot.message_handler(content_types=['text'])
+def text_cmd(msg):
+    cid = msg.chat.id
+    t = msg.text
+    user_stats.setdefault(cid, {"txt": 0, "voc": 0, "wrd": 0})
+
+    if t == "🌐 Tarjima qilish":
+        user_states[cid] = "tr"
+        bot.send_message(cid, "Inglizcha yoki o'zbekcha matn yuboring:")
+        return
+    elif t == "📝 Matn tekshirish":
+        user_states[cid] = "chk"
+        bot.send_message(cid, "Tekshirish uchun inglizcha matn yuboring:")
+        return
+    elif t == "❓ Savol-Javob":
+        user_states[cid] = "qa"
+        bot.send_message(cid, "Ingliz tili bo'yicha savolingizni yozing:")
+        return
+    elif t == "🎙 Speaking tahlili":
+        bot.send_message(cid, "Inglizcha ovozli xabar (Voice) yuboring!")
+        return
+    elif t == "📚 Kun so'zi":
+        user_stats[cid]["wrd"] += 1
+        w, m, ex = random.choice(VOCAB)
+        bot.send_message(cid, f"So'z: {w}\nMa'nosi: {m}\nMisol: {ex}")
+        return
+    elif t == "💡 Grammatika":
+        bot.send_message(cid, random.choice(RULES))
+        return
+    elif t == "📊 Statistika":
+        s = user_stats[cid]
+        bot.send_message(cid, f"Matnlar: {s['txt']}\nOvozlar: {s['voc']}\nSo'zlar: {s['wrd']}")
+        return
+    elif t == "ℹ️ Yordam":
+        bot.send_message(cid, "Tugmalardan birini bosing va matn yoki ovoz yuboring.")
+        return
+
+    user_stats[cid]["txt"] += 1
+    st = user_states.get(cid, "general")
+    wait = bot.reply_to(msg, "O'ylanmoqda...")
+
+    if st == "tr":
+        p = "Translate between English and Uzbek accurately."
+    elif st == "chk":
+        p = "Check English grammar errors and explain clearly in Uzbek."
+    elif st == "qa":
+        p = "Answer this English learning question clearly in Uzbek."
+    else:
+        p = "You are a helpful English teacher. Answer in Uzbek."
+
+    ans = ask_ai(p, t)
+    bot.edit_message_text(ans, cid, wait.message_id)
+
+if __name__ == "__main__":
+    try:
+        bot.remove_webhook()
+    except Exception:
+        pass
+    while True:
+        try:
+            bot.polling(none_stop=True, timeout=60)
+        except Exception:
+            time.sleep(3)
