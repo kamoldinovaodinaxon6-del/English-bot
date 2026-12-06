@@ -1,4 +1,5 @@
 
+
 import telebot
 from telebot import types
 import requests
@@ -333,7 +334,7 @@ def send_daily_word(cid):
         w, m, ex = random.choice(LEVEL_VOCAB.get(lvl, LEVEL_VOCAB["A1"]))
 
     add_points(cid, 3)
-    user_tts[cid] = f"{w}. {ex}"
+    user_tts[cid] = w
     mk = types.InlineKeyboardMarkup()
     mk.add(types.InlineKeyboardButton("🔊 Talaffuzini eshitish", callback_data="tts_play"))
     bot.send_message(
@@ -381,7 +382,8 @@ def send_story(cid):
     ) or "Once upon a time, a young student decided to learn English every day. Soon, he could speak with people from all over the world!\n\n❓ Question: What did the student decide to do every day?"
     add_points(cid, 5)
     user_states[cid] = "story_ans"
-    user_tts[cid] = story.split("\n")[0]
+    first_sentence = story.split("\n")[0]
+    user_tts[cid] = first_sentence if any("a" <= c.lower() <= "z" for c in first_sentence) else "Once upon a time"
     mk = types.InlineKeyboardMarkup()
     mk.add(types.InlineKeyboardButton("🔊 Boshlanishini eshitish", callback_data="tts_play"))
     bot.edit_message_text(f"📖 Mini Hikoya [Daraja: {lvl}] (+5 ball):\n\n{story}\n\n✍️ Savolga ingliz tilida javob yozib yuboring!", cid, wait.message_id, reply_markup=mk)
@@ -652,7 +654,7 @@ def text_cmd(msg):
         return
     elif "Tarjima qilish" in t:
         user_states[cid] = "tr"
-        bot.send_message(cid, "🌐 Tarjima rejimi yoqildi!\nInglizcha yoki o'zbekcha matn yuboring (inglizcha gapning ovozli talaffuzini ham eshitishingiz mumkin):")
+        bot.send_message(cid, "🌐 Tarjima rejimi yoqildi!\nInglizcha yoki o'zbekcha matn yuboring (inglizcha tarjimaning ovozli talaffuzini ham eshitishingiz mumkin):")
         return
     elif "Matn tekshirish" in t:
         user_states[cid] = "chk"
@@ -738,7 +740,16 @@ def text_cmd(msg):
             "Translate the user's text between English and Uzbek. Output ONLY the translated text clearly without extra commentary.",
             t
         ) or "AI band, qayta urinib ko'ring."
-        user_tts[cid] = ans if any("a" <= c.lower() <= "z" for c in ans) else t
+        # Extract English part for TTS: if user wrote Uzbek, ans is English; if user wrote English, ans is Uzbek or translated. We look for English segment.
+        english_part = ans
+        if any(c in "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяЎҚҒҲўқғҳ" for c in ans):
+            # Contains Cyrillic (Uzbek), so let's find the English sentence/word
+            parts_split = ans.split("\n")
+            for p_line in parts_split:
+                if any("a" <= ch.lower() <= "z" for ch in p_line):
+                    english_part = p_line
+                    break
+        user_tts[cid] = english_part if any("a" <= c.lower() <= "z" for c in english_part) else t
         mk = types.InlineKeyboardMarkup()
         mk.add(types.InlineKeyboardButton("🔊 Talaffuzini eshitish", callback_data="tts_play"))
         bot.edit_message_text(f"🌐 Tarjima:\n\n{ans}", cid, wait.message_id, reply_markup=mk)
