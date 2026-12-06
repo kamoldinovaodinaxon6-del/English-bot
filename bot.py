@@ -140,7 +140,7 @@ FALLBACK_QUIZZES = {
     "A2": [{"q": "She ___ to London last year.", "opts": ["go", "went", "gone", "going"], "ans": 1}],
     "B1": [{"q": "He is interested ___ learning English.", "opts": ["on", "at", "in", "for"], "ans": 2}],
     "B2": [{"q": "Neither John nor his friends ___ coming.", "opts": ["is", "are", "was", "be"], "ans": 1}],
-    "C1": [{"q": "Not only ___ late, but he also forgot his notes.", "opts": ["he was", "was he", "he is", "is he"], "ans": 1}]
+    "C1": [{"q": "Not only ___ late, but he also forgot his notes.", "opts": ["he was", "was he", "he is", "is he"], "ans": 1}
 }
 
 FALLBACK_SCRAMBLE = {
@@ -252,8 +252,11 @@ def ask_sub_msg(cid):
     )
 
 def get_menu(cid):
+    ensure_user(cid)
+    lvl = users_db[str(cid)].get("level", "A1")
+    score = users_db[str(cid)].get("score", 0)
     m = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=2)
-    m.add("🏅 Darajangiz", "🧭 Darajani aniqlash")
+    m.add(f"🏅 Darajam: {lvl} (⭐ {score})", "🧭 Darajani aniqlash")
     m.add("📚 Kun so'zi", "🎯 Quiz Test")
     m.add("📖 Hikoya o'qish", "🧩 Gap tuzish")
     m.add("🌐 Tarjima qilish", "📝 Matn tekshirish")
@@ -339,7 +342,8 @@ def send_daily_word(cid):
     bot.send_message(
         cid,
         f"📚 Kun so'zi [Daraja: {lvl}] (+3 ball):\n\n🇬🇧 So'z: {w}\n🇺🇿 Ma'nosi: {m}\n💡 Misol: {ex}",
-        reply_markup=mk
+        reply_markup=mk,
+        reply_to_message_id=None
     )
 
 def generate_ai_quiz(lvl):
@@ -421,7 +425,8 @@ def send_placement_step(cid):
         user_placement[cid] = None
         bot.send_message(
             cid,
-            f"🎓 Darajani aniqlash testi yakunlandi!\n\n✅ To'g'ri javoblar: {c} / 6\n🏅 Sizning darajangiz: {lvl} etib belgilandi!"
+            f"🎓 Darajani aniqlash testi yakunlandi!\n\n✅ To'g'ri javoblar: {c} / 6\n🏅 Sizning darajangiz: {lvl} etib belgilandi!",
+            reply_markup=get_menu(cid)
         )
         return
 
@@ -464,7 +469,7 @@ def start_cmd(msg):
     streak = users_db[str(cid)].get("streak", 1)
     bot.send_message(
         cid,
-        f"Salom, {name}! Super AI Ingliz tili ustozingizga xush kelibsiz! 🎓\n\n🏅 Darajangiz: {lvl}  |  🔥 Streak: {streak} kun\n💡 '🏅 Darajangiz' tugmasi orqali o'z darajangizni (A1–C1) tanlang va ovozli talaffuz bilan o'rganing!",
+        f"Salom, {name}! Super AI Ingliz tili ustozingizga xush kelibsiz! 🎓\n\n🏅 Darajangiz: {lvl}  |  🔥 Streak: {streak} kun\n💡 '🏅 Darajam' tugmasi orqali o'z darajangizni (A1–C1) o'zgartirishingiz va ovozli talaffuz bilan o'rganishingiz mumkin!",
         reply_markup=get_menu(cid)
     )
 
@@ -498,6 +503,7 @@ def callbacks(call):
             cid,
             call.message.message_id
         )
+        bot.send_message(cid, "Asosiy menyu:", reply_markup=get_menu(cid))
 
     elif data.startswith("qz_"):
         bot.answer_callback_query(call.id)
@@ -639,7 +645,7 @@ def text_cmd(msg):
         ask_sub_msg(cid)
         return
 
-    if "Darajangiz" in t:
+    if "Darajam:" in t or "🏅 Darajam" in t:
         show_level_selector(cid)
         return
     elif "Darajani aniqlash" in t:
@@ -700,7 +706,7 @@ def text_cmd(msg):
         )
         return
     elif "Yordam" in t:
-        bot.send_message(cid, "ℹ️ '🏅 Darajangiz' orqali A1–C1 darajani tanlang. '📚 Kun so'zi' va '🌐 Tarjima qilish' bo'limlarida '🔊 Talaffuzini eshitish' tugmasi orqali inglizcha talaffuzni tinglashingiz mumkin!")
+        bot.send_message(cid, "ℹ️ '🏅 Darajam' tugmasi orqali o'z darajangizni (A1–C1) ko'rishingiz va o'zgartirishingiz mumkin. '📚 Kun so'zi' va '🌐 Tarjima qilish'da '🔊 Talaffuzini eshitish' orqali ovozni eshiting!")
         return
 
     st = user_states.get(cid, "general")
@@ -709,7 +715,7 @@ def text_cmd(msg):
     if st == "choose_level" or t.upper() in ["A1", "A2", "B1", "B2", "C1"]:
         if set_user_level(cid, t):
             user_states[cid] = "general"
-            bot.send_message(cid, f"✅ Ajoyib! Darajangiz {t.upper()} etib belgilandi! Endi barcha mashqlar shu darajaga moslashdi.")
+            bot.send_message(cid, f"✅ Ajoyib! Darajangiz {t.upper()} etib belgilandi! Endi barcha mashqlar shu darajaga moslashdi.", reply_markup=get_menu(cid))
             return
         else:
             bot.send_message(cid, "Iltimos, A1, A2, B1, B2 yoki C1 dan birini yozing yoki tepasidagi tugmani bosing.")
@@ -739,10 +745,8 @@ def text_cmd(msg):
             "Translate the user's text between English and Uzbek. Output ONLY the translated text clearly without extra commentary.",
             t
         ) or "AI band, qayta urinib ko'ring."
-        # Extract English part for TTS: if user wrote Uzbek, ans is English; if user wrote English, ans is Uzbek or translated. We look for English segment.
         english_part = ans
         if any(c in "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяЎҚҒҲўқғҳ" for c in ans):
-            # Contains Cyrillic (Uzbek), so let's find the English sentence/word
             parts_split = ans.split("\n")
             for p_line in parts_split:
                 if any("a" <= ch.lower() <= "z" for ch in p_line):
@@ -778,5 +782,4 @@ if __name__ == "__main__":
         bot.remove_webhook()
     except Exception:
         pass
-    # Infinity polling with non_stop=True is safe here since threaded=True and single process
     bot.infinity_polling(timeout=60, long_polling_timeout=60)
