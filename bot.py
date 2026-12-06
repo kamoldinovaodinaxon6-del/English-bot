@@ -1,3 +1,4 @@
+
 import telebot
 from telebot import types
 import requests
@@ -288,37 +289,37 @@ def media_broadcast(msg):
 @bot.message_handler(content_types=['text'])
 def text_cmd(msg):
     cid = msg.chat.id
-    t = msg.text
+    t = msg.text.strip()
     name = msg.from_user.first_name or "Noma'lum"
     uname = f"@{msg.from_user.username}" if msg.from_user.username else "yo'q"
     ensure_user(cid, name, uname)
 
     if cid == ADMIN_ID:
-        if t == "👑 Admin Panel":
+        if "Admin Panel" in t:
             user_states[cid] = "general"
             bot.send_message(cid, "👑 Admin boshqaruv paneli:", reply_markup=admin_menu())
             return
-        elif t == "🔙 Asosiy menyu":
+        elif "Asosiy menyu" in t:
             user_states[cid] = "general"
             bot.send_message(cid, "Asosiy menyu:", reply_markup=get_menu(cid))
             return
-        elif t == "👥 Obunachilar soni":
+        elif "Obunachilar soni" in t:
             bot.send_message(cid, f"📊 Jami obunachilar: {len(users_db)} ta")
             return
-        elif t == "📋 Obunachilar ro'yxati":
+        elif "Obunachilar ro'yxati" in t:
             lines = ["📋 Oxirgi obunachilar:\n"]
             for i, (uid, info) in enumerate(list(users_db.items())[-30:], 1):
                 lines.append(f"{i}. {info['name']} ({info['username']}) | ⭐ {info.get('score',0)}")
             bot.send_message(cid, "\n".join(lines))
             return
-        elif t == "📢 Hammaga xabar yuborish":
+        elif "Hammaga xabar yuborish" in t:
             user_states[cid] = "broadcast"
             bot.send_message(cid, "📢 Hammaga yuboriladigan matn, rasm yoki videoni yuboring:")
             return
-        elif t == "🔗 Majburiy obuna":
+        elif "Majburiy obuna" in t:
             user_states[cid] = "set_channel"
             curr = config_db.get("req_channel") or "O'rnatilmagan"
-            bot.send_message(cid, f"Hozirgi majburiy kanal: {curr}\n\nYangi kanal username ni yuboring (masalan: @ingliz_tili).\nO'chirish uchun '0' yuboring (Botni kanalga Admin qilishni unutmang!):")
+            bot.send_message(cid, f"Hozirgi majburiy kanal: {curr}\n\nYangi kanal username ni yuboring (masalan: @ingliz_tili).\nO'chirish uchun '0' yuboring:")
             return
         elif user_states.get(cid) == "set_channel":
             user_states[cid] = "general"
@@ -349,52 +350,52 @@ def text_cmd(msg):
         ask_sub_msg(cid)
         return
 
-    if t == "🌐 Tarjima qilish":
+    if "Tarjima qilish" in t:
         user_states[cid] = "tr"
-        bot.send_message(cid, "🌐 Inglizcha yoki o'zbekcha matn yuboring:")
+        bot.send_message(cid, "🌐 **Tarjima rejimi yoqildi!**\nInglizcha yoki o'zbekcha matn yuboring:", parse_mode="Markdown")
         return
-    elif t == "📝 Matn tekshirish":
+    elif "Matn tekshirish" in t:
         user_states[cid] = "chk"
-        bot.send_message(cid, "📝 Tekshirish uchun inglizcha matn yuboring:")
+        bot.send_message(cid, "📝 **Matn tekshirish rejimi yoqildi!**\nTekshirish uchun inglizcha matn yuboring:", parse_mode="Markdown")
         return
-    elif t == "🗣 AI Suhbatdosh":
+    elif "AI Suhbatdosh" in t:
         user_states[cid] = "chat"
-        bot.send_message(cid, "🗣 Hello! I am your English conversation partner. Let's talk in English! How are you today?")
+        bot.send_message(cid, "🗣 **AI Suhbatdosh yoqildi!**\nHello! Let's talk in English! How are you today?", parse_mode="Markdown")
         return
-    elif t == "📄 IELTS Writing":
+    elif "IELTS Writing" in t:
         user_states[cid] = "ielts"
-        bot.send_message(cid, "📄 IELTS yoki CEFR inshoingizni (Essay) yuboring, men unga ball qo'yib tahlil qilaman:")
+        bot.send_message(cid, "📄 **IELTS Writing rejimi yoqildi!**\nInshoingizni (Essay) yuboring, men unga ball qo'yib tahlil qilaman:", parse_mode="Markdown")
         return
-    elif t == "🎯 Quiz Test":
+    elif "Quiz Test" in t:
         send_quiz(cid)
         return
-    elif t == "🏆 Top 10 Reyting":
+    elif "Top 10 Reyting" in t:
         sorted_u = sorted(users_db.items(), key=lambda x: x[1].get("score", 0), reverse=True)[:10]
         res = ["🏆 **Eng faol Top 10 o'quvchi:**\n"]
         for i, (uid, info) in enumerate(sorted_u, 1):
             res.append(f"{i}. {info['name']} — ⭐ {info.get('score', 0)} ball")
         bot.send_message(cid, "\n".join(res), parse_mode="Markdown")
         return
-    elif t == "🎙 Speaking tahlili":
+    elif "Speaking tahlili" in t:
         bot.send_message(cid, "🎙 Inglizcha ovozli xabar (Voice) yuboring!")
         return
-    elif t == "📚 Kun so'zi":
+    elif "Kun so'zi" in t:
         w, m, ex = random.choice(VOCAB)
         bot.send_message(cid, f"📚 **So'z:** {w}\n🇺🇿 **Ma'nosi:** {m}\n💡 **Misol:** {ex}", parse_mode="Markdown")
         return
-    elif t == "💡 Grammatika":
+    elif "Grammatika" in t:
         bot.send_message(cid, random.choice(RULES))
         return
-    elif t == "🤝 Do'stni taklif qilish":
+    elif "Do'stni taklif qilish" in t:
         link = f"https://t.me/{BOT_USERNAME}?start={cid}"
         refs = users_db[str(cid)].get("refs", 0)
         bot.send_message(cid, f"🤝 Do'stlaringizni taklif qiling va har bir do'stingiz uchun **+20 ball** oling!\n\n🔗 Sizning taklif havolangiz:\n{link}\n\n👥 Taklif qilgan do'stlaringiz: {refs} ta", parse_mode="Markdown")
         return
-    elif t == "📊 Statistika":
+    elif "Statistika" in t:
         u = users_db[str(cid)]
         bot.send_message(cid, f"📊 **Sizning natijalaringiz:**\n\n⭐ Umumiy ball: {u.get('score', 0)}\n📝 Matnlar: {u.get('txt', 0)}\n🎙 Ovozlar: {u.get('voc', 0)}\n🤝 Takliflar: {u.get('refs', 0)}", parse_mode="Markdown")
         return
-    elif t == "ℹ️ Yordam":
+    elif "Yordam" in t:
         bot.send_message(cid, "ℹ️ Menyudan kerakli bo'limni tanlang, testlar yeching, AI bilan suhbatlashing va Reytingda 1-o'ringa chiqing!")
         return
 
@@ -405,18 +406,23 @@ def text_cmd(msg):
     wait = bot.reply_to(msg, "🤔 O'ylanmoqda...")
 
     if st == "tr":
-        p = "Translate between English and Uzbek accurately. Put the English translation clearly."
+        header = "🌐 **Tarjima:**\n\n"
+        p = "Translate the user's text accurately between English and Uzbek. If it is in Uzbek, translate to natural English. If it is in English, translate to natural Uzbek. Do NOT check grammar unless asked, just translate clearly."
     elif st == "chk":
+        header = "📝 **Matn tahlili:**\n\n"
         p = "Check English grammar errors, provide the corrected English sentence, and explain in Uzbek."
     elif st == "chat":
+        header = "🗣 **AI Suhbatdosh:**\n\n"
         p = "You are a friendly native English speaker chatting with a student. Reply naturally in English (2-3 sentences), keep the conversation going, and if they made a big grammar mistake, gently add a tiny tip in Uzbek at the bottom."
     elif st == "ielts":
+        header = "📄 **IELTS Writing Tahlili:**\n\n"
         p = "You are an official IELTS Writing examiner. Evaluate the user's essay, give an estimated Band Score (e.g., Band 6.5), and explain Strengths, Weaknesses, and Improved Vocabulary strictly in Uzbek."
     else:
+        header = "🎓 **AI Ustoz:**\n\n"
         p = "You are a helpful English teacher. Answer in Uzbek."
 
     ans = ask_ai(p, t)
-    bot.edit_message_text(ans, cid, wait.message_id)
+    bot.edit_message_text(f"{header}{ans}", cid, wait.message_id)
 
 if __name__ == "__main__":
     try:
