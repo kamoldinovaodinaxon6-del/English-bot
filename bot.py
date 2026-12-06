@@ -140,7 +140,7 @@ FALLBACK_QUIZZES = {
     "A2": [{"q": "She ___ to London last year.", "opts": ["go", "went", "gone", "going"], "ans": 1}],
     "B1": [{"q": "He is interested ___ learning English.", "opts": ["on", "at", "in", "for"], "ans": 2}],
     "B2": [{"q": "Neither John nor his friends ___ coming.", "opts": ["is", "are", "was", "be"], "ans": 1}],
-    "C1": [{"q": "Not only ___ late, but he also forgot his notes.", "opts": ["he was", "was he", "he is", "is he"], "ans": 1}
+    "C1": [{"q": "Not only ___ late, but he also forgot his notes.", "opts": ["he was", "was he", "he is", "is he"], "ans": 1}]
 }
 
 FALLBACK_SCRAMBLE = {
