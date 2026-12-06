@@ -1,4 +1,3 @@
-
 import telebot
 from telebot import types
 import requests
@@ -256,7 +255,7 @@ def get_menu(cid):
     lvl = users_db[str(cid)].get("level", "A1")
     score = users_db[str(cid)].get("score", 0)
     m = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=2)
-    m.add(f"🏅 Darajam: {lvl} (⭐ {score})", "🧭 Darajani aniqlash")
+    m.add("🏅 Darajam", "🧭 Darajani aniqlash")
     m.add("📚 Kun so'zi", "🎯 Quiz Test")
     m.add("📖 Hikoya o'qish", "🧩 Gap tuzish")
     m.add("🌐 Tarjima qilish", "📝 Matn tekshirish")
@@ -310,8 +309,7 @@ def show_level_selector(cid):
     bot.send_message(
         cid,
         f"🏅 Sizning hozirgi darajangiz: {lvl}\n\nQuyidagi tugmalardan birini tanlang yoki darajangizni yozib yuboring (masalan: B1):\n\n"
-        "• A1 — Boshlang'ich\n• A2 — Elementar\n• B1 — O'rta\n• B2 — O'rtadan yuqori\n• C1 — Yuqori (Advanced)\n\n"
-        "Tanlagan darajangizga qarab so'zlar, hikoyalar, testlar va AI suhbat moslashadi!",
+        "• A1 — Boshlang'ich\n• A2 — Elementar\n• B1 — O'rta\n• B2 — O'rtadan yuqori\n• C1 — Yuqori (Advanced)",
         reply_markup=mk
     )
 
@@ -320,7 +318,7 @@ def send_daily_word(cid):
     raw = ask_ai(
         f"Generate 1 useful English word strictly for CEFR level {lvl}. Return ONLY raw JSON without markdown: "
         '{"word": "English word", "uz": "Uzbek meaning", "ex": "One clear English example sentence"}',
-        f"Give me one {lvl} word."
+        f"Give one {lvl} word."
     )
     w, m, ex = None, None, None
     if raw:
@@ -342,8 +340,7 @@ def send_daily_word(cid):
     bot.send_message(
         cid,
         f"📚 Kun so'zi [Daraja: {lvl}] (+3 ball):\n\n🇬🇧 So'z: {w}\n🇺🇿 Ma'nosi: {m}\n💡 Misol: {ex}",
-        reply_markup=mk,
-        reply_to_message_id=None
+        reply_markup=mk
     )
 
 def generate_ai_quiz(lvl):
@@ -469,7 +466,7 @@ def start_cmd(msg):
     streak = users_db[str(cid)].get("streak", 1)
     bot.send_message(
         cid,
-        f"Salom, {name}! Super AI Ingliz tili ustozingizga xush kelibsiz! 🎓\n\n🏅 Darajangiz: {lvl}  |  🔥 Streak: {streak} kun\n💡 '🏅 Darajam' tugmasi orqali o'z darajangizni (A1–C1) o'zgartirishingiz va ovozli talaffuz bilan o'rganishingiz mumkin!",
+        f"Salom, {name}! Super AI Ingliz tili ustozingizga xush kelibsiz! 🎓\n\n🏅 Darajangiz: {lvl}  |  🔥 Streak: {streak} kun\n💡 '🏅 Darajam' tugmasi orqali o'z darajangizni o'zgartirishingiz mumkin!",
         reply_markup=get_menu(cid)
     )
 
@@ -499,7 +496,7 @@ def callbacks(call):
         user_states[cid] = "general"
         bot.answer_callback_query(call.id, f"Darajangiz {lvl} ga o'zgartirildi!")
         bot.edit_message_text(
-            f"✅ Ajoyib! Sizning darajangiz {lvl} etib belgilandi!\n\nEndi '📚 Kun so'zi', '🎯 Quiz Test', '📖 Hikoya o'qish', '🧩 Gap tuzish' va '🗣 AI Suhbatdosh' aynan {lvl} darajasida ishlaydi!",
+            f"✅ Ajoyib! Sizning darajangiz {lvl} etib belgilandi!\n\nEndi barcha bo'limlar {lvl} darajasida ishlaydi!",
             cid,
             call.message.message_id
         )
@@ -626,7 +623,7 @@ def text_cmd(msg):
                 ch = t if t.startswith("@") else f"@{t}"
                 config_db["req_channel"] = ch
                 save_data()
-                bot.send_message(cid, f"✅ Majburiy kanal {ch} etib belgilandi! Botni shu kanalga Admin qiling.", reply_markup=admin_menu())
+                bot.send_message(cid, f"✅ Majburiy kanal {ch} etib belgilandi!", reply_markup=admin_menu())
             return
         elif user_states.get(cid) == "broadcast":
             user_states[cid] = "general"
@@ -645,7 +642,7 @@ def text_cmd(msg):
         ask_sub_msg(cid)
         return
 
-    if "Darajam:" in t or "🏅 Darajam" in t:
+    if t in ["🏅 Darajam", "🏅 Darajamni ko'rish"]:
         show_level_selector(cid)
         return
     elif "Darajani aniqlash" in t:
@@ -659,7 +656,7 @@ def text_cmd(msg):
         return
     elif "Tarjima qilish" in t:
         user_states[cid] = "tr"
-        bot.send_message(cid, "🌐 Tarjima rejimi yoqildi!\nInglizcha yoki o'zbekcha matn yuboring (inglizcha tarjimaning ovozli talaffuzini ham eshitishingiz mumkin):")
+        bot.send_message(cid, "🌐 Tarjima rejimi yoqildi!\nInglizcha yoki o'zbekcha matn yuboring:")
         return
     elif "Matn tekshirish" in t:
         user_states[cid] = "chk"
@@ -672,7 +669,7 @@ def text_cmd(msg):
         return
     elif "IELTS Writing" in t:
         user_states[cid] = "ielts"
-        bot.send_message(cid, "📄 IELTS Writing rejimi yoqildi!\nInshoingizni (Essay) yuboring, men unga ball qo'yib tahlil qilaman:")
+        bot.send_message(cid, "📄 IELTS Writing rejimi yoqildi!\nInshoingizni (Essay) yuboring:")
         return
     elif "Quiz Test" in t:
         send_quiz(cid)
@@ -702,11 +699,11 @@ def text_cmd(msg):
         u = users_db[str(cid)]
         bot.send_message(
             cid,
-            f"📊 Sizning natijalaringiz:\n\n🏅 Darajangiz: {u.get('level', 'A1')}\n🔥 Kunlik Streak: {u.get('streak', 1)} kun\n⭐ Umumiy ball: {u.get('score', 0)}\n📝 Matnlar: {u.get('txt', 0)}\n🎙 Ovozlar: {u.get('voc', 0)}\n🤝 Takliflar: {u.get('refs', 0)}"
+            f"📊 Sizning natijalaringiz:\n\n🏅 Darajangiz: {u.get('level', 'A1')}\n🔥 Kunlik Streak: {u.get('streak', 1)} kun\n⭐ Umumiy ball: {u.get('score', 0)}"
         )
         return
     elif "Yordam" in t:
-        bot.send_message(cid, "ℹ️ '🏅 Darajam' tugmasi orqali o'z darajangizni (A1–C1) ko'rishingiz va o'zgartirishingiz mumkin. '📚 Kun so'zi' va '🌐 Tarjima qilish'da '🔊 Talaffuzini eshitish' orqali ovozni eshiting!")
+        bot.send_message(cid, "ℹ️ '🏅 Darajam' tugmasi orqali o'z darajangizni (A1–C1) ko'rishingiz va o'zgartirishingiz mumkin.")
         return
 
     st = user_states.get(cid, "general")
@@ -715,10 +712,10 @@ def text_cmd(msg):
     if st == "choose_level" or t.upper() in ["A1", "A2", "B1", "B2", "C1"]:
         if set_user_level(cid, t):
             user_states[cid] = "general"
-            bot.send_message(cid, f"✅ Ajoyib! Darajangiz {t.upper()} etib belgilandi! Endi barcha mashqlar shu darajaga moslashdi.", reply_markup=get_menu(cid))
+            bot.send_message(cid, f"✅ Ajoyib! Darajangiz {t.upper()} etib belgilandi!", reply_markup=get_menu(cid))
             return
         else:
-            bot.send_message(cid, "Iltimos, A1, A2, B1, B2 yoki C1 dan birini yozing yoki tepasidagi tugmani bosing.")
+            bot.send_message(cid, "Iltimos, A1, A2, B1, B2 yoki C1 dan birini tanlang.")
             return
 
     if st == "scramble":
@@ -730,9 +727,9 @@ def text_cmd(msg):
             user_tts[cid] = target
             mk = types.InlineKeyboardMarkup()
             mk.add(types.InlineKeyboardButton("🔊 Talaffuzini eshitish", callback_data="tts_play"))
-            bot.send_message(cid, f"🎉 Barakalla! Mutlaqo to'g'ri (+15 ball):\n✅ {target}\n\nYana o'ynash uchun '🧩 Gap tuzish' tugmasini bosing!", reply_markup=mk)
+            bot.send_message(cid, f"🎉 Barakalla! To'g'ri (+15 ball):\n✅ {target}", reply_markup=mk)
         else:
-            bot.send_message(cid, f"❌ Biroz adashdingiz!\nTo'g'ri gap: {target}\n\nYana urinib ko'rish uchun '🧩 Gap tuzish' tugmasini bosing!")
+            bot.send_message(cid, f"❌ Xato! To'g'ri gap: {target}")
         user_states[cid] = "general"
         return
 
@@ -741,16 +738,12 @@ def text_cmd(msg):
     wait = bot.reply_to(msg, "🤔 O'ylanmoqda...")
 
     if st == "tr":
-        ans = ask_ai(
-            "Translate the user's text between English and Uzbek. Output ONLY the translated text clearly without extra commentary.",
-            t
-        ) or "AI band, qayta urinib ko'ring."
+        ans = ask_ai("Translate the text between English and Uzbek. Output ONLY translated text.", t) or "Xatolik."
         english_part = ans
-        if any(c in "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяЎҚҒҲўқғҳ" for c in ans):
-            parts_split = ans.split("\n")
-            for p_line in parts_split:
-                if any("a" <= ch.lower() <= "z" for ch in p_line):
-                    english_part = p_line
+        if any(c in "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ" for c in ans):
+            for line in ans.split("\n"):
+                if any("a" <= ch.lower() <= "z" for ch in line):
+                    english_part = line
                     break
         user_tts[cid] = english_part if any("a" <= c.lower() <= "z" for c in english_part) else t
         mk = types.InlineKeyboardMarkup()
@@ -759,22 +752,22 @@ def text_cmd(msg):
         return
     elif st == "story_ans":
         user_states[cid] = "general"
-        header = "📖 Hikoya savoliga javob tahlili:\n\n"
-        p = f"The student (CEFR level {lvl}) answered a comprehension question about a story. Evaluate their English answer gently in Uzbek, praise them, and correct any minor mistakes."
+        header = "📖 Hikoya javob tahlili:\n\n"
+        p = f"Evaluate the student's answer gently in Uzbek."
     elif st == "chk":
         header = "📝 Matn tahlili:\n\n"
-        p = "Check English grammar errors, provide the corrected English sentence, and explain in Uzbek."
+        p = "Check English grammar errors and explain in Uzbek."
     elif st == "chat":
         header = f"🗣 AI Suhbatdosh [{lvl}]:\n\n"
-        p = f"You are a friendly native English speaker chatting with a student whose CEFR level is {lvl}. Adapt your vocabulary and sentence complexity strictly to {lvl}. Reply in English (2-3 sentences), keep the conversation going, and if they made a mistake, gently add a tiny tip in Uzbek at the bottom."
+        p = f"Chat with a {lvl} student in English (2-3 sentences). Give tips in Uzbek if needed."
     elif st == "ielts":
         header = "📄 IELTS Writing Tahlili:\n\n"
-        p = "You are an official IELTS Writing examiner. Evaluate the user's essay, give an estimated Band Score (e.g., Band 6.5), and explain Strengths, Weaknesses, and Improved Vocabulary strictly in Uzbek."
+        p = "Evaluate essay, give Band Score and feedback in Uzbek."
     else:
         header = "🎓 AI Ustoz:\n\n"
-        p = f"You are a helpful English teacher for a {lvl} student. Answer clearly in Uzbek."
+        p = f"Answer clearly in Uzbek for a {lvl} student."
 
-    ans = ask_ai(p, t) or "AI band, 5 soniyadan keyin qayta yozing."
+    ans = ask_ai(p, t) or "Xatolik yuz berdi."
     bot.edit_message_text(f"{header}{ans}", cid, wait.message_id)
 
 if __name__ == "__main__":
