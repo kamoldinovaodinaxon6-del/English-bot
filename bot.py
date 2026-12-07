@@ -1,3 +1,4 @@
+
 import telebot
 from telebot import types
 import requests
@@ -252,8 +253,6 @@ def ask_sub_msg(cid):
 
 def get_menu(cid):
     ensure_user(cid)
-    lvl = users_db[str(cid)].get("level", "A1")
-    score = users_db[str(cid)].get("score", 0)
     m = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=2)
     m.add("🏅 Darajam", "🧭 Darajani aniqlash")
     m.add("📚 Kun so'zi", "🎯 Quiz Test")
@@ -753,7 +752,7 @@ def text_cmd(msg):
     elif st == "story_ans":
         user_states[cid] = "general"
         header = "📖 Hikoya javob tahlili:\n\n"
-        p = f"Evaluate the student's answer gently in Uzbek."
+        p = "Evaluate the student's answer gently in Uzbek."
     elif st == "chk":
         header = "📝 Matn tahlili:\n\n"
         p = "Check English grammar errors and explain in Uzbek."
