@@ -39,7 +39,7 @@ Thread(target=run_web, daemon=True).start()
 Thread(target=self_ping, daemon=True).start()
 
 TOKEN = "8857187455:AAFAxMk9Sp7E5FeAnJOCEm7WaGzeRlNFkeg"
-GROQ_KEY = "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"
+GROQ_KEY = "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"
 ADMIN_ID = 8432068597
 
 bot = telebot.TeleBot(TOKEN, threaded=True, num_threads=4)
