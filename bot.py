@@ -10,6 +10,9 @@ from datetime import datetime, timedelta
 from threading import Thread
 from flask import Flask
 
+# ==========================================
+# 1. RENDER 24/7 KEEP-ALIVE SERVER
+# ==========================================
 app = Flask(__name__)
 
 @app.route('/')
@@ -37,6 +40,9 @@ def self_ping():
 Thread(target=run_web, daemon=True).start()
 Thread(target=self_ping, daemon=True).start()
 
+# ==========================================
+# 2. SOZLAMALAR VA MA'LUMOTLAR BAZASI
+# ==========================================
 TOKEN = "8857187455:AAFybpyeBIaoURJCU43JLpYLIIWtfCIs8DE"
 GROQ_KEY = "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"
 ADMIN_ID = 8432068597
@@ -82,6 +88,9 @@ def save_data():
 
 load_data()
 
+# ==========================================
+# 3. DARAJA BO'YICHA O'QUV MATERIALLARI
+# ==========================================
 LEVEL_VOCAB = {
     "A1": [
         ("Apple", "Olma", "I eat a red apple every morning."),
@@ -181,6 +190,9 @@ FALLBACK_SCRAMBLE = {
     "C1": "Hardly had the meeting begun when the lights went out"
 }
 
+# ==========================================
+# 4. FOYDALANUVCHI, DARAJA VA OVOZ FUNKSIYALARI
+# ==========================================
 def calc_level_by_score(score):
     if score >= 500:
         return "C1"
@@ -323,6 +335,9 @@ def ask_ai(sys_msg, text, temp=0.65):
             continue
     return None
 
+# ==========================================
+# 5. INTERAKTIV O'YINLAR VA DARAJA TANLASH
+# ==========================================
 def show_level_selector(cid):
     ensure_user(cid)
     lvl = users_db[str(cid)].get("level", "A1")
@@ -347,13 +362,26 @@ def send_daily_word(cid):
     raw = ask_ai(
         f"Generate 1 useful English word strictly for CEFR level {lvl}. Return ONLY raw JSON without markdown: "
         '{"word": "English word", "uz": "Uzbek meaning", "ex": "One clear English example sentence"}',
-        f"Give one {lvl} word."
+        f"Give one {lvl} word.",
+        temp=0.9
     )
     w, m, ex = None, None, None
     if raw:
         try:
             clean = raw.strip()
             if "```" in clean:
+                clean = clean.split("```")[1].replace("json", "").strip()
+            data = json.loads(clean)
+            w, m, ex = data.get("word"), data.get("uz"), data.get("ex")
+        except Exception:
+            pass
+    if not w:
+        w, m, ex = random.choice(LEVEL_VOCAB.get(lvl, LEVEL_VOCAB["A1"]))
+    user_tts[cid] = f"{w}. {ex}"
+    mk = types.InlineKeyboardMarkup()
+    mk.add(types.InlineKeyboardButton("🔊 Talaffuzini eshitish", callback_data="tts_play"))
+    bot.send_message(cid, f"📚 Kun so'zi [Daraja: {lvl}]:\n\n🔹 {w} — {m}\n📝 Misol: {ex}", reply_markup=mk)
+
 def generate_ai_quiz(cid, lvl):
     asked = user_asked_quizzes.setdefault(cid, [])
     topics = [
@@ -407,7 +435,8 @@ def send_story(cid):
     story = ask_ai(
         f"Write a short, engaging English story (5-7 sentences) strictly tailored for CEFR level {lvl}. "
         "Below the story, list 3 key vocabulary words with Uzbek translations, and 1 comprehension question in English for the student to answer.",
-        f"Create a {lvl} mini-story."
+        f"Create a {lvl} mini-story.",
+        temp=0.85
     ) or "Once upon a time, a young student decided to learn English every day. Soon, he could speak with people from all over the world!\n\n❓ Question: What did the student decide to do every day?"
     add_points(cid, 5)
     user_states[cid] = "story_ans"
@@ -421,7 +450,8 @@ def send_scramble(cid):
     lvl = users_db[str(cid)].get("level", "A1")
     raw = ask_ai(
         f"Generate 1 natural English sentence (5 to 9 words) strictly for CEFR level {lvl}, with no punctuation at the end. Return ONLY the sentence.",
-        f"Give one {lvl} English sentence."
+        f"Give one {lvl} English sentence.",
+        temp=0.9
     )
     sentence = raw.strip().rstrip(".!?") if raw and 3 <= len(raw.split()) <= 11 else FALLBACK_SCRAMBLE.get(lvl, "I drink coffee every morning")
     words = sentence.split()
@@ -462,6 +492,9 @@ def send_placement_step(cid):
     mk.add(*btns)
     bot.send_message(cid, f"🧭 Darajani aniqlash testi:\n\n❓ {q['q']}", reply_markup=mk)
 
+# ==========================================
+# 6. ASOSIY BUYRUQLAR VA TUGMALAR (CALLBACK)
+# ==========================================
 @bot.message_handler(commands=['start'])
 def start_cmd(msg):
     cid = msg.chat.id
@@ -566,6 +599,9 @@ def callbacks(call):
         st["step"] += 1
         send_placement_step(cid)
 
+# ==========================================
+# 7. OVOZLI VA MEDIA XABARLAR
+# ==========================================
 @bot.message_handler(content_types=['voice'])
 def voice_cmd(msg):
     cid = msg.chat.id
@@ -607,6 +643,9 @@ def media_broadcast(msg):
                 pass
         bot.send_message(cid, f"✅ Xabar {sent} ta obunachiga yuborildi!", reply_markup=admin_menu())
 
+# ==========================================
+# 8. MATNLI XABARLAR VA MENYU HANDLER
+# ==========================================
 @bot.message_handler(content_types=['text'])
 def text_cmd(msg):
     cid = msg.chat.id
