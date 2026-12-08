@@ -49,6 +49,7 @@ user_quiz = {}
 user_placement = {}
 user_scramble = {}
 user_tts = {}
+user_asked_quizzes = {}
 users_db = {}
 config_db = {"req_channel": ""}
 
@@ -135,11 +136,41 @@ RULES = [
 ]
 
 FALLBACK_QUIZZES = {
-    "A1": [{"q": "They ___ my friends.", "opts": ["is", "am", "are", "be"], "ans": 2}],
-    "A2": [{"q": "She ___ to London last year.", "opts": ["go", "went", "gone", "going"], "ans": 1}],
-    "B1": [{"q": "He is interested ___ learning English.", "opts": ["on", "at", "in", "for"], "ans": 2}],
-    "B2": [{"q": "Neither John nor his friends ___ coming.", "opts": ["is", "are", "was", "be"], "ans": 1}],
-    "C1": [{"q": "Not only ___ late, but he also forgot his notes.", "opts": ["he was", "was he", "he is", "is he"], "ans": 1}]
+    "A1": [
+        {"q": "They ___ my friends.", "opts": ["is", "am", "are", "be"], "ans": 2},
+        {"q": "She ___ a red apple every day.", "opts": ["eat", "eats", "eating", "eaten"], "ans": 1},
+        {"q": "Where ___ you from?", "opts": ["is", "am", "are", "do"], "ans": 2},
+        {"q": "I have ___ book in my bag.", "opts": ["a", "an", "two", "many"], "ans": 0},
+        {"q": "He ___ play football on Sundays.", "opts": ["don't", "doesn't", "isn't", "aren't"], "ans": 1}
+    ],
+    "A2": [
+        {"q": "She ___ to London last year.", "opts": ["go", "went", "gone", "going"], "ans": 1},
+        {"q": "This book is ___ than that one.", "opts": ["interesting", "more interesting", "most interesting", "interest"], "ans": 1},
+        {"q": "We ___ watching TV when he arrived.", "opts": ["was", "were", "are", "is"], "ans": 1},
+        {"q": "Have you ___ been to Samarkand?", "opts": ["ever", "never", "yet", "ago"], "ans": 0},
+        {"q": "You ___ wear a seatbelt in the car.", "opts": ["must", "can't", "would", "might"], "ans": 0}
+    ],
+    "B1": [
+        {"q": "He is interested ___ learning English.", "opts": ["on", "at", "in", "for"], "ans": 2},
+        {"q": "If it rains tomorrow, we ___ at home.", "opts": ["stay", "will stay", "stayed", "would stay"], "ans": 1},
+        {"q": "The letter ___ yesterday morning.", "opts": ["sent", "was sent", "is sent", "has sent"], "ans": 1},
+        {"q": "She asked me where I ___.", "opts": ["live", "lived", "living", "am living"], "ans": 1},
+        {"q": "I look forward to ___ from you soon.", "opts": ["hear", "hearing", "heard", "be heard"], "ans": 1}
+    ],
+    "B2": [
+        {"q": "Neither John nor his friends ___ coming.", "opts": ["is", "are", "was", "be"], "ans": 1},
+        {"q": "I wish I ___ more time to finish the project.", "opts": ["have", "had", "will have", "having"], "ans": 1},
+        {"q": "By the time we got there, the movie ___.", "opts": ["started", "had started", "has started", "was starting"], "ans": 1},
+        {"q": "She denied ___ the confidential file.", "opts": ["take", "to take", "taking", "taken"], "ans": 2},
+        {"q": "Hardly anyone showed up, ___?", "opts": ["didn't they", "did they", "didn't he", "did he"], "ans": 1}
+    ],
+    "C1": [
+        {"q": "Not only ___ late, but he also forgot his notes.", "opts": ["he was", "was he", "he is", "is he"], "ans": 1},
+        {"q": "Had I known about the traffic, I ___ earlier.", "opts": ["would leave", "would have left", "left", "had left"], "ans": 1},
+        {"q": "It is high time we ___ decisive action.", "opts": ["take", "took", "taken", "will take"], "ans": 1},
+        {"q": "Seldom ___ such a breathtaking performance.", "opts": ["I have seen", "have I seen", "I saw", "did I saw"], "ans": 1},
+        {"q": "The proposal was rejected ___ its high cost.", "opts": ["on account of", "in spite", "even though", "whereas"], "ans": 0}
+    ]
 }
 
 FALLBACK_SCRAMBLE = {
@@ -272,7 +303,7 @@ def admin_menu():
     m.add("🔙 Asosiy menyu")
     return m
 
-def ask_ai(sys_msg, text):
+def ask_ai(sys_msg, text, temp=0.65):
     url = "https://api.groq.com/openai/v1/chat/completions"
     headers = {"Authorization": f"Bearer {GROQ_KEY}"}
     for model in ["llama-3.3-70b-versatile", "openai/gpt-oss-120b"]:
@@ -282,7 +313,7 @@ def ask_ai(sys_msg, text):
                 {"role": "system", "content": sys_msg},
                 {"role": "user", "content": text}
             ],
-            "temperature": 0.65
+            "temperature": temp
         }
         try:
             r = requests.post(url, json=data, headers=headers, timeout=15)
@@ -323,31 +354,22 @@ def send_daily_word(cid):
         try:
             clean = raw.strip()
             if "```" in clean:
-                clean = clean.split("```")[1].replace("json", "").strip()
-            d = json.loads(clean)
-            w, m, ex = d.get("word"), d.get("uz"), d.get("ex")
-        except Exception:
-            pass
-    if not w:
-        w, m, ex = random.choice(LEVEL_VOCAB.get(lvl, LEVEL_VOCAB["A1"]))
-
-    add_points(cid, 3)
-    user_tts[cid] = w
-    mk = types.InlineKeyboardMarkup()
-    mk.add(types.InlineKeyboardButton("🔊 Talaffuzini eshitish", callback_data="tts_play"))
-    bot.send_message(
-        cid,
-        f"📚 Kun so'zi [Daraja: {lvl}] (+3 ball):\n\n🇬🇧 So'z: {w}\n🇺🇿 Ma'nosi: {m}\n💡 Misol: {ex}",
-        reply_markup=mk
-    )
-
-def generate_ai_quiz(lvl):
+def generate_ai_quiz(cid, lvl):
+    asked = user_asked_quizzes.setdefault(cid, [])
+    topics = [
+        "tenses", "prepositions", "articles", "conditionals", "phrasal verbs",
+        "idioms", "word formation", "relative clauses", "modal verbs", "passive voice",
+        "gerunds and infinitives", "synonyms", "collocations", "reported speech"
+    ]
+    topic = random.choice(topics)
+    avoid_text = f" Do NOT repeat any of these questions: {asked[-15:]}" if asked else ""
     prompt = (
-        f"Generate 1 unique multiple-choice English grammar or vocabulary question strictly for CEFR level {lvl}. "
+        f"Generate 1 completely new, creative multiple-choice English question on the topic '{topic}' strictly for CEFR level {lvl}.{avoid_text} "
+        "Randomize the position of the correct answer (0, 1, 2, or 3). "
         "Return ONLY valid JSON without markdown fences: "
         '{"q": "question text", "opts": ["opt1", "opt2", "opt3", "opt4"], "ans": 0}'
     )
-    raw = ask_ai("You are a JSON quiz generator. Output strictly raw JSON.", prompt)
+    raw = ask_ai("You are a creative JSON quiz generator. Always create fresh, non-repetitive questions.", prompt, temp=0.95)
     if raw:
         try:
             clean = raw.strip()
@@ -355,15 +377,24 @@ def generate_ai_quiz(lvl):
                 clean = clean.split("```")[1].replace("json", "").strip()
             data = json.loads(clean)
             if "q" in data and len(data.get("opts", [])) == 4 and isinstance(data.get("ans"), int):
-                return data
+                if data["q"] not in asked:
+                    asked.append(data["q"])
+                    if len(asked) > 30:
+                        asked.pop(0)
+                    return data
         except Exception:
             pass
-    return random.choice(FALLBACK_QUIZZES.get(lvl, FALLBACK_QUIZZES["A1"]))
+    pool = [item for item in FALLBACK_QUIZZES.get(lvl, FALLBACK_QUIZZES["A1"]) if item["q"] not in asked]
+    if not pool:
+        pool = FALLBACK_QUIZZES.get(lvl, FALLBACK_QUIZZES["A1"])
+    chosen = random.choice(pool)
+    asked.append(chosen["q"])
+    return chosen
 
 def send_quiz(cid):
     ensure_user(cid)
     lvl = users_db[str(cid)].get("level", "A1")
-    q = generate_ai_quiz(lvl)
+    q = generate_ai_quiz(cid, lvl)
     user_quiz[cid] = {"ans": q["ans"], "correct_text": q["opts"][q["ans"]]}
     mk = types.InlineKeyboardMarkup(row_width=2)
     btns = [types.InlineKeyboardButton(opt, callback_data=f"qz_{i}") for i, opt in enumerate(q["opts"])]
