@@ -1,4 +1,3 @@
-
 import telebot
 from telebot import types
 import requests
@@ -38,7 +37,7 @@ def self_ping():
 Thread(target=run_web, daemon=True).start()
 Thread(target=self_ping, daemon=True).start()
 
-TOKEN = "8857187455:AAFAxMk9Sp7E5FeAnJOCEm7WaGzeRlNFkeg"
+TOKEN = "8857187455:AAFybpyeBIaoURJCU43JLpYLIIWtfCIs8DE"
 GROQ_KEY = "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"
 ADMIN_ID = 8432068597
 
